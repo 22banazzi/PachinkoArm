@@ -4,4 +4,4 @@ Publish the contents of this folder as the root of the GitHub Pages publishing b
 
 The website uses the configured HTTPS controller URL and asks for the existing controller password. The password and login token are sent only to the controller API; neither is stored in the website files. The Python server and Cloudflare tunnel must remain running on the computer connected to the TinyBee.
 
-`config.js` contains the current temporary Cloudflare Quick Tunnel address. If the tunnel is restarted, it may receive a new address. Update `config.js` and the private `instance/remote.json` on the controller computer before republishing.
+`controller.json` and `config.js` contain the current Cloudflare Quick Tunnel address. Starting `app.py` reuses the existing tunnel or opens a new one and publishes a changed address to GitHub automatically. The public website checks the latest address when the controller is disconnected.

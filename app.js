@@ -9,9 +9,12 @@ const slider = document.getElementById('power');
 const fire = document.getElementById('fire');
 const calibrate = document.getElementById('calibrate');
 const status = document.getElementById('status');
+const connection = document.getElementById('connection');
 let token = null;
 let limits = null;
 let busy = false;
+let connected = false;
+let signingIn = false;
 
 function showStatus(element, text, state) {
     element.textContent = text;
@@ -27,8 +30,47 @@ function updatePower() {
         document.getElementById('angle').textContent = `${Number(angle.toFixed(2))}° stroke`;
     }
     slider.setAttribute('aria-valuetext', `${power} percent`);
-    fire.disabled = busy || !token;
-    calibrate.disabled = busy || !token;
+    fire.disabled = busy || !token || !connected;
+    calibrate.disabled = busy || !token || !connected;
+    signIn.disabled = signingIn || !connected;
+}
+
+async function checkConnection() {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3000);
+    try {
+        if (!connected) {
+            try {
+                const update = await fetch(`controller.json?t=${Math.floor(Date.now() / 10000)}`, {
+                    cache: 'no-store', signal: controller.signal
+                });
+                if (update.ok) {
+                    const latest = new URL((await update.json()).apiBase);
+                    if (latest.protocol === 'https:' && latest.hostname.endsWith('.trycloudflare.com') && latest.origin !== config.apiBase) {
+                        showLogin('Controller address changed. Please sign in again.');
+                        config.apiBase = latest.origin;
+                    }
+                }
+            } catch {
+                // Retain the last known address if the published address file is unavailable.
+            }
+        }
+        if (!config.apiBase) throw new Error('No controller address');
+        const url = new URL('/api/remote/status', config.apiBase);
+        if (url.protocol !== 'https:') throw new Error('HTTPS required');
+        const response = await fetch(url, { credentials: 'omit', cache: 'no-store', signal: controller.signal });
+        const result = response.ok ? await response.json() : {};
+        connected = result.connected === true;
+    } catch {
+        connected = false;
+    } finally {
+        clearTimeout(timeout);
+        const text = connected ? 'Server connected' : 'Server disconnected';
+        if (connection.textContent !== text) connection.textContent = text;
+        connection.dataset.state = connected ? 'online' : 'offline';
+        updatePower();
+        setTimeout(checkConnection, 5000);
+    }
 }
 
 async function api(path, data) {
@@ -61,8 +103,9 @@ function showLogin(message = '') {
 
 loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!config.apiBase) return;
-    signIn.disabled = true;
+    if (!connected || signingIn) return;
+    signingIn = true;
+    updatePower();
     showStatus(loginStatus, 'Connecting to the controller…', 'busy');
     try {
         const result = await api('login', { password: loginForm.password.value });
@@ -78,13 +121,14 @@ loginForm.addEventListener('submit', async (event) => {
     } catch (error) {
         showStatus(loginStatus, error.message, 'error');
     } finally {
-        signIn.disabled = false;
+        signingIn = false;
+        updatePower();
     }
 });
 
 slider.addEventListener('input', updatePower);
 async function runMotion(action, data, button, label) {
-    if (busy || !token) return;
+    if (busy || !token || !connected) return;
     busy = true;
     slider.disabled = true;
     signOut.disabled = true;
@@ -118,3 +162,5 @@ if (!config.apiBase) {
     signIn.disabled = true;
     showStatus(loginStatus, 'The remote controller address has not been configured.', 'error');
 }
+updatePower();
+checkConnection();
