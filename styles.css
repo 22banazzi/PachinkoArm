@@ -1,0 +1,46 @@
+:root {
+    color-scheme: dark;
+    --background: #0b111a;
+    --panel: #141e2b;
+    --border: #2b3949;
+    --muted: #9babc0;
+    --text: #eef4fa;
+    --accent: #f7b655;
+    --accent-bright: #ffc676;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; padding: 24px; background: radial-gradient(ellipse at 50% 15%, #1b2938 0%, var(--background) 64%); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; }
+.shell { width: min(100%, 510px); margin: min(11vh, 100px) auto 0; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 25px; }
+h1 { margin: 0; font-size: clamp(25px, 5vw, 32px); letter-spacing: -1.1px; font-weight: 650; }
+h2 { margin: 0 0 10px; font-size: 22px; font-weight: 650; }
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 19px; padding: 32px; box-shadow: 0 25px 70px #0005; }
+.row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+label { font-size: 16px; font-weight: 600; }
+.angle { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.reading { font-size: 76px; line-height: 1; letter-spacing: -4px; font-weight: 650; margin: 22px 0 26px; color: var(--accent-bright); font-variant-numeric: tabular-nums; }
+.reading span { font-size: 33px; letter-spacing: -1px; margin-left: 5px; color: #bd986b; }
+input[type="range"] { display: block; appearance: none; -webkit-appearance: none; width: 100%; height: 12px; border-radius: 9px; background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--fill, 100%), #314052 var(--fill, 100%), #314052 100%); margin: 0; cursor: pointer; }
+input[type="range"]::-webkit-slider-thumb { appearance: none; width: 29px; height: 29px; border: 4px solid #fce1b9; border-radius: 50%; background: #e49b35; box-shadow: 0 3px 10px #0005; }
+input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border: 4px solid #fce1b9; border-radius: 50%; background: #e49b35; box-shadow: 0 3px 10px #0005; }
+.scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; margin-top: 17px; }
+input[type="password"] { display: block; width: 100%; padding: 13px; margin-top: 9px; border: 1px solid #435365; background: var(--background); color: var(--text); border-radius: 8px; font: inherit; }
+button { width: 100%; margin-top: 28px; padding: 20px 16px; border: 0; border-radius: 10px; background: var(--accent); color: #1e1609; font: 700 18px 'Segoe UI', system-ui, sans-serif; cursor: pointer; }
+button:hover:not(:disabled) { background: var(--accent-bright); }
+button:disabled, input:disabled { opacity: .55; cursor: not-allowed; }
+button:focus-visible, input:focus-visible { outline: 3px solid #b9dfff; outline-offset: 5px; }
+button.secondary { width: auto; margin: 0; padding: 8px 12px; background: transparent; color: var(--muted); border: 1px solid var(--border); font-size: 13px; font-weight: 500; }
+button.secondary:hover { background: var(--border); color: var(--text); }
+button.calibrate { margin-top: 12px; padding: 13px 16px; background: transparent; color: var(--text); border: 1px solid var(--border); font-size: 15px; font-weight: 600; }
+button.calibrate:hover:not(:disabled) { background: var(--border); }
+.status { display: flex; align-items: flex-start; gap: 9px; color: var(--muted); min-height: 22px; margin: 22px 0 0; font-size: 14px; line-height: 1.5; }
+.status:empty { display: none; }
+.status::before { content: ''; flex: 0 0 7px; height: 7px; border-radius: 50%; background: #92a7b9; margin-top: 7px; }
+.status[data-state="success"]::before { background: #76d3aa; }
+.status[data-state="busy"]::before { background: var(--accent); }
+.status[data-state="error"] { color: #ffb7aa; }
+.status[data-state="error"]::before { background: #ff947e; }
+.note { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 24px; }
+#control-note { margin-top: 20px; font-size: 13px; }
+@media (max-width: 430px) { .panel { padding: 25px; } .shell { margin-top: 5vh; } }

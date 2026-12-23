@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pachinko Arm Control</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="config.js" defer></script>
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <main class="shell">
+        <header>
+            <h1>Pachinko Arm</h1>
+            <button id="sign-out" class="secondary" hidden>Sign out</button>
+        </header>
+        <section class="panel" id="login-panel" aria-labelledby="login-title">
+            <h2 id="login-title">Sign in</h2>
+            <p class="note">Enter your controller password to access the firing controls.</p>
+            <form id="login-form">
+                <label for="password">Controller password</label>
+                <input id="password" type="password" name="password" autocomplete="current-password" required maxlength="256">
+                <button id="sign-in" type="submit">Sign in</button>
+                <p class="status" id="login-status" role="status" aria-live="polite"></p>
+            </form>
+        </section>
+        <section class="panel" id="control-panel" aria-label="Firing controls" hidden>
+            <div class="row">
+                <label for="power">Firing power</label>
+                <span class="angle" id="angle"></span>
+            </div>
+            <div class="reading" aria-hidden="true"><output id="value" for="power">100</output><span>%</span></div>
+            <input id="power" type="range" min="0" max="100" step="1" value="100" aria-describedby="angle">
+            <div class="scale"><span>0%</span><span>50%</span><span>100%</span></div>
+            <button id="fire" type="button">Fire</button>
+            <button id="calibrate" class="calibrate" type="button">Calibrate</button>
+            <p id="status" class="status" role="status" aria-live="polite">Ready to fire</p>
+        </section>
+        <p class="note" id="control-note" hidden>Confirm the arm is at rest and its path is clear before firing.</p>
+    </main>
+</body>
+</html>
