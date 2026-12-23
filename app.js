@@ -10,6 +10,7 @@ const fire = document.getElementById('fire');
 const calibrate = document.getElementById('calibrate');
 const status = document.getElementById('status');
 const connection = document.getElementById('connection');
+const publishedAddress = 'https://raw.githubusercontent.com/22banazzi/PachinkoArm/main/controller.json';
 let token = null;
 let limits = null;
 let busy = false;
@@ -32,23 +33,25 @@ function updatePower() {
     slider.setAttribute('aria-valuetext', `${power} percent`);
     fire.disabled = busy || !token || !connected;
     calibrate.disabled = busy || !token || !connected;
-    signIn.disabled = signingIn || !connected;
+    signIn.disabled = signingIn || !config.apiBase;
 }
 
 async function checkConnection() {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3000);
+    const timeout = setTimeout(() => controller.abort(), 8000);
     try {
         if (!connected) {
             try {
-                const update = await fetch(`controller.json?t=${Math.floor(Date.now() / 10000)}`, {
+                const update = await fetch(`${publishedAddress}?t=${Math.floor(Date.now() / 10000)}`, {
                     cache: 'no-store', signal: controller.signal
                 });
                 if (update.ok) {
                     const latest = new URL((await update.json()).apiBase);
                     if (latest.protocol === 'https:' && latest.hostname.endsWith('.trycloudflare.com') && latest.origin !== config.apiBase) {
-                        showLogin('Controller address changed. Please sign in again.');
+                        const wasSignedIn = Boolean(token) || signingIn;
                         config.apiBase = latest.origin;
+                        if (wasSignedIn) showLogin('Controller address changed. Please sign in again.');
+                        else showStatus(loginStatus, '', '');
                     }
                 }
             } catch {
@@ -80,11 +83,14 @@ async function api(path, data) {
     if (token) headers.Authorization = `Bearer ${token}`;
     const response = await fetch(new URL(`/api/remote/${path}`, url), {
         method: 'POST', headers, body: JSON.stringify(data),
-        credentials: 'omit', cache: 'no-store'
+        credentials: 'omit', cache: 'no-store',
+        signal: path === 'login' ? AbortSignal.timeout(8000) : undefined
     });
-    const result = await response.json();
+    const result = await response.json().catch(() => ({}));
     if (!response.ok) {
-        const error = new Error(result.error || 'Controller request failed.');
+        const error = new Error(result.error || (response.status >= 500
+            ? 'Controller server unavailable. Start app.py and try again.'
+            : 'Controller request failed.'));
         error.status = response.status;
         throw error;
     }
@@ -103,14 +109,22 @@ function showLogin(message = '') {
 
 loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!connected || signingIn) return;
+    if (!config.apiBase || signingIn) return;
+    const loginAddress = config.apiBase;
     signingIn = true;
     updatePower();
     showStatus(loginStatus, 'Connecting to the controller…', 'busy');
     try {
         const result = await api('login', { password: loginForm.password.value });
+        if (loginAddress !== config.apiBase) {
+            showLogin('Controller address changed. Please sign in again.');
+            return;
+        }
         token = result.token;
         limits = result;
+        connected = true;
+        connection.textContent = 'Server connected';
+        connection.dataset.state = 'online';
         loginForm.reset();
         loginPanel.hidden = true;
         controlPanel.hidden = false;
@@ -119,7 +133,9 @@ loginForm.addEventListener('submit', async (event) => {
         updatePower();
         showStatus(status, 'Ready to fire', '');
     } catch (error) {
-        showStatus(loginStatus, error.message, 'error');
+        const message = error instanceof TypeError || error.name === 'TimeoutError'
+            ? 'Unable to connect. Start app.py and try again.' : error.message;
+        showStatus(loginStatus, message, 'error');
     } finally {
         signingIn = false;
         updatePower();
