@@ -29,45 +29,71 @@ function updateControls() {
     signIn.disabled = signingIn || !config.apiBase;
 }
 
-async function checkConnection() {
+const retry = document.getElementById('retry-connection');
+let checking = false;
+let nextCheck;
+
+async function fetchStatusJson(url) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
     try {
-        if (!connected) {
-            try {
-                const update = await fetch(`${publishedAddress}?t=${Math.floor(Date.now() / 10000)}`, {
-                    cache: 'no-store', signal: controller.signal
-                });
-                if (update.ok) {
-                    const latest = new URL((await update.json()).apiBase);
-                    if (latest.protocol === 'https:' && latest.hostname.endsWith('.trycloudflare.com') && latest.origin !== config.apiBase) {
-                        const wasSignedIn = Boolean(token) || signingIn;
-                        config.apiBase = latest.origin;
-                        if (wasSignedIn) showLogin('Controller address changed. Please sign in again.');
-                        else showStatus(loginStatus, '', '');
-                    }
-                }
-            } catch {
-                // Retain the last known address if the published address file is unavailable.
-            }
+        const response = await fetch(url, {
+            credentials: 'omit', cache: 'no-store', signal: controller.signal
+        });
+        if (!response.ok) throw new Error('Connection check failed.');
+        return await response.json();
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
+async function probe(address) {
+    const url = new URL(address);
+    if (url.protocol !== 'https:' || !url.hostname.endsWith('.trycloudflare.com')) {
+        throw new Error('Invalid controller address.');
+    }
+    const result = await fetchStatusJson(new URL('/api/remote/status', url));
+    if (result.connected !== true) throw new Error('Controller offline.');
+    return url.origin;
+}
+
+async function discoverController() {
+    const sources = [new URL('controller.json', document.baseURI), new URL(publishedAddress)];
+    return Promise.any(sources.map(async source => {
+        source.searchParams.set('t', Date.now());
+        const { apiBase } = await fetchStatusJson(source);
+        return probe(apiBase);
+    }));
+}
+
+async function checkConnection() {
+    if (checking) return;
+    checking = true;
+    clearTimeout(nextCheck);
+    retry.disabled = true;
+    try {
+        // A working address needs no GitHub lookup. Only replace it with a verified one.
+        const address = await probe(config.apiBase).catch(discoverController);
+        if (address !== config.apiBase) {
+            config.apiBase = address;
+            if (token || signingIn) showLogin('Controller address changed. Please sign in again.');
         }
-        if (!config.apiBase) throw new Error('No controller address');
-        const url = new URL('/api/remote/status', config.apiBase);
-        if (url.protocol !== 'https:') throw new Error('HTTPS required');
-        const response = await fetch(url, { credentials: 'omit', cache: 'no-store', signal: controller.signal });
-        const result = response.ok ? await response.json() : {};
-        connected = result.connected === true;
+        connected = true;
     } catch {
         connected = false;
     } finally {
-        clearTimeout(timeout);
+        checking = false;
+        retry.disabled = false;
+        retry.hidden = connected;
         const text = connected ? 'Server connected' : 'Server disconnected';
         if (connection.textContent !== text) connection.textContent = text;
         connection.dataset.state = connected ? 'online' : 'offline';
         updateControls();
-        setTimeout(checkConnection, 5000);
+        nextCheck = setTimeout(checkConnection, 5000);
     }
 }
+
+retry.addEventListener('click', checkConnection);
 
 async function api(path, data) {
     const url = new URL(config.apiBase);

@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="styles.css">
     <script src="config.js" defer></script>
     <script src="controls.js?v=3" defer></script>
-    <script src="app.js?v=2" defer></script>
+    <script src="app.js?v=3" defer></script>
     <link rel="stylesheet" href="controls.css?v=4">
 </head>
 <body>
@@ -17,6 +17,7 @@
             <button id="sign-out" class="secondary" hidden>Sign out</button>
         </header>
         <p id="connection" class="connection" role="status" aria-live="polite">Checking server…</p>
+        <button id="retry-connection" class="secondary" type="button" hidden>Retry connection</button>
         <section class="panel" id="login-panel" aria-labelledby="login-title">
             <h2 id="login-title">Sign in</h2>
             <p class="note">Enter your controller password to access the firing controls.</p>
