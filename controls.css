@@ -10,8 +10,8 @@ button.handle:hover:not(:disabled) { background: #8395a10c; }
 button.handle:active:not(:disabled) { transform: none; cursor: grabbing; }
 .handle-rotor { position: absolute; inset: 0; transform: rotate(var(--turn, 20deg)); transition: transform .32s cubic-bezier(.17,.84,.36,1.22); pointer-events: none; }
 .handle.dragging .handle-rotor { transition: none; }
-.handle-grip { position: absolute; top: 1%; left: 43%; width: 30%; height: 54%; filter: drop-shadow(3px 5px 4px #000b); }
-.handle-grip::before { content: ''; display: block; width: 100%; height: 100%; background: linear-gradient(105deg, #3b3936 5%, #827e74 22%, #eee8d7 39%, #77736a 52%, #c0baad 67%, #4d4b48 84%); clip-path: polygon(94% 0, 100% 3%, 89% 9%, 72% 15%, 58% 24%, 44% 38%, 36% 55%, 33% 76%, 34% 90%, 30% 99%, 12% 100%, 5% 93%, 6% 75%, 12% 51%, 24% 32%, 43% 15%, 64% 5%, 83% 1%); }
+.handle-grip { position: absolute; top: 1%; left: 42%; width: 24%; height: 54%; filter: drop-shadow(3px 5px 4px #000b); }
+.handle-grip::before { content: ''; display: block; width: 100%; height: 100%; background: linear-gradient(105deg, #3b3936 5%, #827e74 22%, #eee8d7 39%, #77736a 52%, #c0baad 67%, #4d4b48 84%); clip-path: polygon(38% 0, 53% 2%, 60% 8%, 68% 18%, 69% 32%, 64% 48%, 54% 64%, 44% 79%, 45% 100%, 18% 100%, 16% 85%, 23% 70%, 35% 52%, 44% 36%, 48% 24%, 45% 14%, 36% 6%, 26% 3%); }
 .handle-hub { position: absolute; width: 16%; height: 16%; top: 42%; left: 42%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #dedbcf, #757772 58%, #313432); border: 1px solid #9d9a8f; }
 .handle-panel p { margin: 14px 0 0; color: var(--muted); font-size: 13px; }
 .meter-panel { margin-bottom: 24px; }
