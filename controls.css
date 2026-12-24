@@ -4,14 +4,22 @@
 .queue-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
 .queue-toggle input { accent-color: var(--accent); }
 .handle-panel { text-align: center; margin: 0 auto 24px; }
-button.handle { position: relative; display: block; width: 180px; height: 180px; margin: 0 auto; padding: 0; border-radius: 50%; border: 2px solid #62758b; background: radial-gradient(circle at 36% 28%, #48596d, #1d2938 65%, #0b111a 72%); box-shadow: 0 8px 20px #0007, inset 0 0 0 7px #172230; touch-action: none; user-select: none; cursor: grab; transform: none; }
-button.handle:hover:not(:disabled) { background: radial-gradient(circle at 36% 28%, #546980, #233247 65%, #0b111a 72%); }
+button.handle { position: relative; display: block; width: min(240px, 100%); aspect-ratio: 1; margin: 0 auto; padding: 0; border-radius: 50%; background: transparent; touch-action: none; user-select: none; cursor: grab; transform: none; }
+button.handle::before { content: ''; position: absolute; inset: 23%; border-radius: 50%; border: 2px solid #727d89; background: radial-gradient(circle at 37% 26%, #757c83, #31363c 54%, #171a20 72%); box-shadow: 0 7px 17px #0009, inset 0 0 0 6px #252a30; }
+button.handle:hover:not(:disabled) { background: #8395a10c; }
 button.handle:active:not(:disabled) { transform: none; cursor: grabbing; }
-.handle-rotor { position: absolute; inset: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #4a5869, #202a36 72%); border: 1px solid #72849a; transform: rotate(var(--turn, 0deg)); transition: transform .32s cubic-bezier(.17,.84,.36,1.22); pointer-events: none; }
+.handle-rotor { position: absolute; inset: 0; transform: rotate(var(--turn, 20deg)); transition: transform .32s cubic-bezier(.17,.84,.36,1.22); pointer-events: none; }
 .handle.dragging .handle-rotor { transition: none; }
-.handle-grip { position: absolute; width: 44px; height: 74px; top: 8px; left: calc(50% - 22px); border-radius: 14px 14px 22px 22px; border: 1px solid #ffc676; background: linear-gradient(100deg, #8a471e, #e6a451 43%, #a76530 72%, #704123); box-shadow: 0 5px 9px #0009; }
-.handle-hub { position: absolute; width: 38px; height: 38px; top: calc(50% - 19px); left: calc(50% - 19px); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d6e1eb, #647485 60%, #313d49); border: 1px solid #8da0b3; }
+.handle-grip { position: absolute; top: 1%; left: 43%; width: 30%; height: 54%; filter: drop-shadow(3px 5px 4px #000b); }
+.handle-grip::before { content: ''; display: block; width: 100%; height: 100%; background: linear-gradient(105deg, #3b3936 5%, #827e74 22%, #eee8d7 39%, #77736a 52%, #c0baad 67%, #4d4b48 84%); clip-path: polygon(94% 0, 100% 3%, 89% 9%, 72% 15%, 58% 24%, 44% 38%, 36% 55%, 33% 76%, 34% 90%, 30% 99%, 12% 100%, 5% 93%, 6% 75%, 12% 51%, 24% 32%, 43% 15%, 64% 5%, 83% 1%); }
+.handle-hub { position: absolute; width: 16%; height: 16%; top: 42%; left: 42%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #dedbcf, #757772 58%, #313432); border: 1px solid #9d9a8f; }
 .handle-panel p { margin: 14px 0 0; color: var(--muted); font-size: 13px; }
+.meter-panel { margin-bottom: 24px; }
+.meter-track { position: relative; height: 20px; margin: 6px 4px 0; border-radius: 5px; background: linear-gradient(90deg, #39b88b, #cddd63 56%, #f7b655 82%, #ec866c); box-shadow: inset 0 0 0 1px #ffffff40; }
+.meter-track::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), #18202d66 calc(10% - 1px) 10%); }
+.meter-track::after { content: ''; position: absolute; left: var(--meter-power, 0%); top: -5px; bottom: -5px; width: 4px; transform: translateX(-50%); border: 1px solid #111a27; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px #fff; }
+.meter-panel button { touch-action: none; user-select: none; }
+.meter-help { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
 .shot-queue { margin-top: 20px; }
 .shot-queue h2 { margin: 0 0 14px; font-size: 18px; font-weight: 650; }
 .shot-queue .note { margin: 0 0 12px; }

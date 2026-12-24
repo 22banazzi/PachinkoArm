@@ -3,6 +3,8 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
     const mode = byId('input-mode');
     const slider = byId('power');
     const handle = byId('handle');
+    const meterButton = byId('meter-button');
+    const meterTrack = byId('meter-track');
     const fire = byId('fire');
     const calibrate = byId('calibrate');
     const queueMode = byId('queue-mode');
@@ -11,11 +13,16 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
     const stop = byId('stop-queue');
     const clear = byId('clear-queue');
     const status = byId('status');
-    const sweep = 110;
+    const handleRest = 20;
+    const sweep = 110 - handleRest;
+    const meterHalfCycle = 1100; // milliseconds from 0% to 100%
     const queue = [];
     let limits = null;
     let handleTurn = 0;
     let drag = null;
+    let meterPower = 0;
+    let meterHold = null;
+    let meterFrame = null;
     let busy = false;
     let running = false;
     let stopRequested = false;
@@ -27,14 +34,20 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
 
     function render() {
         const handleMode = mode.value === 'handle';
-        const power = handleMode ? Math.round(100 * handleTurn / sweep) : Number(slider.value);
+        const meterMode = mode.value === 'meter';
+        const handlePower = Math.round(100 * handleTurn / sweep);
+        const power = handleMode ? handlePower : meterMode ? meterPower : Number(slider.value);
         const inputDisabled = !isReady() || (busy && !(running && queueMode.checked));
-        byId('slider-panel').hidden = handleMode;
+        byId('slider-panel').hidden = handleMode || meterMode;
         byId('handle-panel').hidden = !handleMode;
+        byId('meter-panel').hidden = !meterMode;
         byId('value').textContent = power;
         slider.style.setProperty('--fill', `${slider.value}%`);
-        handle.style.setProperty('--turn', `${handleTurn}deg`);
-        handle.setAttribute('aria-valuenow', power);
+        handle.style.setProperty('--turn', `${handleRest + handleTurn}deg`);
+        handle.setAttribute('aria-valuenow', handlePower);
+        meterTrack.style.setProperty('--meter-power', `${meterPower}%`);
+        meterTrack.setAttribute('aria-valuenow', meterPower);
+        meterButton.textContent = meterHold ? (queueMode.checked ? 'Release to add shot' : 'Release to fire') : 'Hold to set power';
         if (limits) {
             const angle = limits.min_angle + (limits.max_angle - limits.min_angle) * power / 100;
             byId('angle').textContent = `${Number(angle.toFixed(2))}° stroke`;
@@ -42,6 +55,7 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
         slider.disabled = inputDisabled;
         handle.disabled = inputDisabled;
         fire.disabled = inputDisabled;
+        meterButton.disabled = inputDisabled;
         fire.textContent = queueMode.checked ? 'Add shot' : 'Fire';
         calibrate.disabled = busy || !isReady();
         mode.disabled = busy && !running;
@@ -125,6 +139,68 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
         return Math.hypot(x, y) < 12 ? null : Math.atan2(y, x) * 180 / Math.PI;
     }
 
+    function animateMeter(now) {
+        if (!meterHold) return;
+        if (meterButton.disabled || mode.value !== 'meter') {
+            cancelMeter();
+            return;
+        }
+        const phase = Math.max(0, now - meterHold.start) % (2 * meterHalfCycle) / meterHalfCycle;
+        meterPower = Math.round(100 * (1 - Math.abs(phase - 1)));
+        render();
+        meterFrame = requestAnimationFrame(animateMeter);
+    }
+
+    function startMeter(input) {
+        if (meterHold || meterButton.disabled) return;
+        meterHold = { ...input, start: performance.now() };
+        meterPower = 0;
+        render();
+        meterFrame = requestAnimationFrame(animateMeter);
+    }
+
+    function endMeter(fireShot) {
+        if (!meterHold) return;
+        cancelAnimationFrame(meterFrame);
+        meterHold = null;
+        meterFrame = null;
+        if (!fireShot) meterPower = 0;
+        render();
+        if (fireShot) submit(meterPower);
+    }
+
+    function cancelMeter() {
+        endMeter(false);
+    }
+
+    meterButton.addEventListener('pointerdown', (event) => {
+        if (!event.isPrimary || event.button !== 0 || meterHold || meterButton.disabled) return;
+        meterButton.setPointerCapture(event.pointerId);
+        startMeter({ pointerId: event.pointerId });
+    });
+    meterButton.addEventListener('pointerup', (event) => {
+        if (meterHold?.pointerId === event.pointerId) endMeter(!meterButton.disabled);
+    });
+    for (const eventName of ['pointercancel', 'lostpointercapture']) {
+        meterButton.addEventListener(eventName, (event) => {
+            if (meterHold?.pointerId === event.pointerId) cancelMeter();
+        });
+    }
+    meterButton.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') cancelMeter();
+        if (event.key !== ' ' && event.key !== 'Enter') return;
+        event.preventDefault();
+        if (!event.repeat) startMeter({ key: event.key });
+    });
+    meterButton.addEventListener('keyup', (event) => {
+        if (meterHold?.key === event.key) {
+            event.preventDefault();
+            endMeter(!meterButton.disabled);
+        }
+    });
+    meterButton.addEventListener('blur', cancelMeter);
+    window.addEventListener('blur', cancelMeter);
+
     handle.addEventListener('pointerdown', (event) => {
         if (handle.disabled || !event.isPrimary || event.button !== 0) return;
         drag = { id: event.pointerId, angle: pointerAngle(event) };
@@ -171,8 +247,14 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
         }
     });
 
-    mode.addEventListener('change', resetHandle);
-    queueMode.addEventListener('change', resetHandle);
+    function resetInput() {
+        cancelMeter();
+        meterPower = 0;
+        resetHandle();
+    }
+
+    mode.addEventListener('change', resetInput);
+    queueMode.addEventListener('change', resetInput);
     slider.addEventListener('input', render);
     fire.addEventListener('click', () => submit(Number(slider.value)));
     calibrate.addEventListener('click', () => perform(async () => {

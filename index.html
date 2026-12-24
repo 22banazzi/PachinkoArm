@@ -6,9 +6,9 @@
     <title>Pachinko Arm Control</title>
     <link rel="stylesheet" href="styles.css">
     <script src="config.js" defer></script>
-    <script src="controls.js?v=2" defer></script>
+    <script src="controls.js?v=3" defer></script>
     <script src="app.js?v=2" defer></script>
-    <link rel="stylesheet" href="controls.css?v=2">
+    <link rel="stylesheet" href="controls.css?v=3">
 </head>
 <body>
     <main class="shell">
@@ -33,6 +33,7 @@
                 <select id="input-mode">
                     <option value="slider">Power slider</option>
                     <option value="handle">Turn handle</option>
+                    <option value="meter">Power meter</option>
                 </select>
                 <label class="queue-toggle"><input type="checkbox" id="queue-mode"> Queue shots</label>
             </div>
@@ -51,6 +52,12 @@
                     <span class="handle-rotor"><span class="handle-grip"></span><span class="handle-hub"></span></span>
                 </button>
                 <p id="handle-help">Drag clockwise, then release. You can also use the arrow keys and Enter.</p>
+            </div>
+            <div id="meter-panel" class="meter-panel" hidden>
+                <div id="meter-track" class="meter-track" role="meter" aria-label="Shot power" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+                <div class="scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+                <button id="meter-button" type="button" aria-describedby="meter-help">Hold to set power</button>
+                <p class="meter-help" id="meter-help">Hold the button or Space to sweep the meter. Release to select the displayed power.</p>
             </div>
             <button id="calibrate" class="calibrate" type="button">Calibrate</button>
             <p id="status" class="status" role="status" aria-live="polite">Ready to fire</p>
