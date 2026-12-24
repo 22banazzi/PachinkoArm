@@ -5,14 +5,9 @@ const loginForm = document.getElementById('login-form');
 const loginStatus = document.getElementById('login-status');
 const signIn = document.getElementById('sign-in');
 const signOut = document.getElementById('sign-out');
-const slider = document.getElementById('power');
-const fire = document.getElementById('fire');
-const calibrate = document.getElementById('calibrate');
-const status = document.getElementById('status');
 const connection = document.getElementById('connection');
 const publishedAddress = 'https://raw.githubusercontent.com/22banazzi/PachinkoArm/main/controller.json';
 let token = null;
-let limits = null;
 let busy = false;
 let connected = false;
 let signingIn = false;
@@ -22,17 +17,15 @@ function showStatus(element, text, state) {
     element.dataset.state = state;
 }
 
-function updatePower() {
-    const power = Number(slider.value);
-    slider.style.setProperty('--fill', `${power}%`);
-    document.getElementById('value').textContent = power;
-    if (limits) {
-        const angle = limits.min_angle + (limits.max_angle - limits.min_angle) * power / 100;
-        document.getElementById('angle').textContent = `${Number(angle.toFixed(2))}° stroke`;
-    }
-    slider.setAttribute('aria-valuetext', `${power} percent`);
-    fire.disabled = busy || !token || !connected;
-    calibrate.disabled = busy || !token || !connected;
+const controls = createFiringControls({
+    request: api,
+    isReady: () => connected && Boolean(token),
+    onAuthExpired: () => showLogin('Session expired. Please sign in again.'),
+    onBusy: (active) => { busy = active; signOut.disabled = active; }
+});
+
+function updateControls() {
+    controls.render();
     signIn.disabled = signingIn || !config.apiBase;
 }
 
@@ -71,7 +64,7 @@ async function checkConnection() {
         const text = connected ? 'Server connected' : 'Server disconnected';
         if (connection.textContent !== text) connection.textContent = text;
         connection.dataset.state = connected ? 'online' : 'offline';
-        updatePower();
+        updateControls();
         setTimeout(checkConnection, 5000);
     }
 }
@@ -104,7 +97,7 @@ function showLogin(message = '') {
     signOut.hidden = true;
     document.getElementById('control-note').hidden = true;
     showStatus(loginStatus, message, message ? 'error' : '');
-    updatePower();
+    updateControls();
 }
 
 loginForm.addEventListener('submit', async (event) => {
@@ -112,7 +105,7 @@ loginForm.addEventListener('submit', async (event) => {
     if (!config.apiBase || signingIn) return;
     const loginAddress = config.apiBase;
     signingIn = true;
-    updatePower();
+    updateControls();
     showStatus(loginStatus, 'Connecting to the controller…', 'busy');
     try {
         const result = await api('login', { password: loginForm.password.value });
@@ -121,7 +114,7 @@ loginForm.addEventListener('submit', async (event) => {
             return;
         }
         token = result.token;
-        limits = result;
+        controls.setLimits(result);
         connected = true;
         connection.textContent = 'Server connected';
         connection.dataset.state = 'online';
@@ -130,44 +123,17 @@ loginForm.addEventListener('submit', async (event) => {
         controlPanel.hidden = false;
         signOut.hidden = false;
         document.getElementById('control-note').hidden = false;
-        updatePower();
-        showStatus(status, 'Ready to fire', '');
+        updateControls();
+        controls.report('Ready to fire');
     } catch (error) {
         const message = error instanceof TypeError || error.name === 'TimeoutError'
             ? 'Unable to connect. Start app.py and try again.' : error.message;
         showStatus(loginStatus, message, 'error');
     } finally {
         signingIn = false;
-        updatePower();
+        updateControls();
     }
 });
-
-slider.addEventListener('input', updatePower);
-async function runMotion(action, data, button, label) {
-    if (busy || !token || !connected) return;
-    busy = true;
-    slider.disabled = true;
-    signOut.disabled = true;
-    button.textContent = action === 'fire' ? 'Firing…' : 'Calibrating…';
-    updatePower();
-    showStatus(status, action === 'fire' ? 'Movement in progress' : 'Referencing mechanical stop', 'busy');
-    try {
-        const result = await api(action, data);
-        showStatus(status, `${label} complete · ${result.duration.toFixed(2)} s`, 'success');
-    } catch (error) {
-        if (error.status === 401) showLogin('Session expired. Please sign in again.');
-        else showStatus(status, error.message, 'error');
-    } finally {
-        busy = false;
-        slider.disabled = false;
-        signOut.disabled = false;
-        button.textContent = action === 'fire' ? 'Fire' : 'Calibrate';
-        updatePower();
-    }
-}
-
-fire.addEventListener('click', () => runMotion('fire', { power: Number(slider.value) }, fire, 'Cycle'));
-calibrate.addEventListener('click', () => runMotion('calibrate', {}, calibrate, 'Calibration'));
 
 signOut.addEventListener('click', async () => {
     if (busy) return;
@@ -178,5 +144,5 @@ if (!config.apiBase) {
     signIn.disabled = true;
     showStatus(loginStatus, 'The remote controller address has not been configured.', 'error');
 }
-updatePower();
+updateControls();
 checkConnection();
