@@ -6,9 +6,9 @@
     <title>Pachinko Arm Control</title>
     <link rel="stylesheet" href="styles.css">
     <script src="config.js" defer></script>
-    <script src="controls.js?v=3" defer></script>
+    <script src="controls.js?v=4" defer></script>
     <script src="app.js?v=3" defer></script>
-    <link rel="stylesheet" href="controls.css?v=4">
+    <link rel="stylesheet" href="controls.css?v=5">
 </head>
 <body>
     <main class="shell">
@@ -64,13 +64,13 @@
             <p id="status" class="status" role="status" aria-live="polite">Ready to fire</p>
             <section class="shot-queue" aria-labelledby="queue-title">
                 <h2 id="queue-title">Firing queue</h2>
-                <p id="queue-empty" class="note">No shots queued.</p>
-                <ol id="queue-list"></ol>
                 <div class="queue-actions">
                     <button id="resume-queue" class="small-button resume-queue" type="button" hidden>Resume queue</button>
                     <button id="stop-queue" class="small-button" type="button" hidden>Stop after shot</button>
-                    <button id="clear-queue" class="small-button" type="button" disabled>Clear</button>
+                    <button id="clear-queue" class="small-button" type="button" disabled>Clear queue</button>
                 </div>
+                <p id="queue-empty" class="note">No shots queued.</p>
+                <ol id="queue-list"></ol>
             </section>
         </section>
         <p class="note" id="control-note" hidden>Confirm the arm is at rest and its path is clear before firing.</p>

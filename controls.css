@@ -1,4 +1,6 @@
 .input-options, .queue-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.queue-actions { margin-bottom: 12px; }
+button#clear-queue:not(:disabled) { color: #ffb7aa; border-color: #bd746b; }
 .input-options { justify-content: space-between; margin-bottom: 24px; }
 .input-options select { background: var(--background); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; font: inherit; }
 .queue-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
