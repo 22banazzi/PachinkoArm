@@ -6,9 +6,9 @@
     <title>Pachinko Arm Control</title>
     <link rel="stylesheet" href="styles.css">
     <script src="config.js" defer></script>
-    <script src="controls.js?v=1" defer></script>
+    <script src="controls.js?v=2" defer></script>
     <script src="app.js?v=2" defer></script>
-    <link rel="stylesheet" href="controls.css?v=1">
+    <link rel="stylesheet" href="controls.css?v=2">
 </head>
 <body>
     <main class="shell">
@@ -59,7 +59,7 @@
                 <p id="queue-empty" class="note">No shots queued.</p>
                 <ol id="queue-list"></ol>
                 <div class="queue-actions">
-                    <button id="run-queue" class="small-button run-queue" type="button" disabled>Run queue</button>
+                    <button id="resume-queue" class="small-button resume-queue" type="button" hidden>Resume queue</button>
                     <button id="stop-queue" class="small-button" type="button" hidden>Stop after shot</button>
                     <button id="clear-queue" class="small-button" type="button" disabled>Clear</button>
                 </div>

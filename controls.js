@@ -7,7 +7,7 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
     const calibrate = byId('calibrate');
     const queueMode = byId('queue-mode');
     const list = byId('queue-list');
-    const run = byId('run-queue');
+    const resume = byId('resume-queue');
     const stop = byId('stop-queue');
     const clear = byId('clear-queue');
     const status = byId('status');
@@ -28,7 +28,7 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
     function render() {
         const handleMode = mode.value === 'handle';
         const power = handleMode ? Math.round(100 * handleTurn / sweep) : Number(slider.value);
-        const inputDisabled = busy || (!queueMode.checked && !isReady());
+        const inputDisabled = !isReady() || (busy && !(running && queueMode.checked));
         byId('slider-panel').hidden = handleMode;
         byId('handle-panel').hidden = !handleMode;
         byId('value').textContent = power;
@@ -39,13 +39,15 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
             const angle = limits.min_angle + (limits.max_angle - limits.min_angle) * power / 100;
             byId('angle').textContent = `${Number(angle.toFixed(2))}° stroke`;
         }
-        slider.disabled = busy;
+        slider.disabled = inputDisabled;
         handle.disabled = inputDisabled;
         fire.disabled = inputDisabled;
         fire.textContent = queueMode.checked ? 'Add shot' : 'Fire';
         calibrate.disabled = busy || !isReady();
-        mode.disabled = queueMode.disabled = busy;
-        run.disabled = busy || !isReady() || !queue.length;
+        mode.disabled = busy && !running;
+        queueMode.disabled = busy;
+        resume.hidden = busy || !queue.length;
+        resume.disabled = !isReady();
         clear.disabled = busy || !queue.length;
         stop.hidden = !running;
         stop.disabled = stopRequested;
@@ -93,11 +95,13 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
     }
 
     function submit(power) {
-        if (busy) return;
+        if (!isReady() || (busy && !(running && queueMode.checked))) return;
         if (queueMode.checked) {
+            const start = !busy && queue.length === 0;
             queue.push(power);
             renderQueue();
-            report(`Queued shot at ${power}% power.`, 'success');
+            if (start) drainQueue();
+            else if (!running) report(`Queue paused · ${queue.length} pending`);
         } else {
             perform(async () => {
                 report(`Firing at ${power}% power…`, 'busy');
@@ -185,25 +189,28 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
         stop.disabled = true;
         report('Stopping after the current shot…', 'busy');
     });
-    run.addEventListener('click', () => perform(async () => {
-        running = true;
-        let completed = 0;
-        const total = queue.length;
-        while (queue.length && !stopRequested && isReady()) {
-            const power = queue.shift();
-            renderQueue();
-            report(`Shot ${completed + 1} of ${total} · ${power}% power`, 'busy');
-            try {
-                await request('fire', { power });
-            } catch (error) {
-                if ([400, 401, 403, 409].includes(error.status)) queue.unshift(power);
-                else error.message = `Shot ${completed + 1} could not be confirmed. Check the arm before running the remaining shots.`;
-                throw error;
+    function drainQueue() {
+        return perform(async () => {
+            running = true;
+            let completed = 0;
+            while (queue.length && !stopRequested && isReady()) {
+                const power = queue.shift();
+                renderQueue();
+                report(`Firing queued shot at ${power}% power…`, 'busy');
+                try {
+                    await request('fire', { power });
+                } catch (error) {
+                    if ([400, 401, 403, 409].includes(error.status)) queue.unshift(power);
+                    else error.message = `Shot ${completed + 1} could not be confirmed. Check the arm before resuming.`;
+                    throw error;
+                }
+                completed++;
             }
-            completed++;
-        }
-        report(queue.length ? `Queue paused · ${queue.length} remaining` : `Queue complete · ${completed} shots`, 'success');
-    }));
+            report(queue.length ? `Queue paused · ${queue.length} remaining` : `Queue complete · ${completed} shots`, 'success');
+        });
+    }
+
+    resume.addEventListener('click', drainQueue);
 
     renderQueue();
     return { render, report, setLimits(value) { limits = value; render(); } };

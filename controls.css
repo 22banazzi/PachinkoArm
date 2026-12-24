@@ -20,6 +20,6 @@ button.handle:active:not(:disabled) { transform: none; cursor: grabbing; }
 .shot-queue li span { display: inline-block; min-width: 100px; }
 button.small-button { width: auto; margin: 0; padding: 7px 11px; background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 7px; font-size: 13px; font-weight: 600; }
 button.small-button:hover:not(:disabled) { background: var(--border); }
-button.run-queue { background: var(--accent); color: #1e1609; }
-button.run-queue:hover:not(:disabled) { background: var(--accent-bright); }
+button.resume-queue { background: var(--accent); color: #1e1609; }
+button.resume-queue:hover:not(:disabled) { background: var(--accent-bright); }
 @media (prefers-reduced-motion: reduce) { .handle-rotor { transition: none; } }
