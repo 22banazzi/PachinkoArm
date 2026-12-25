@@ -1,5 +1,7 @@
 .input-options, .queue-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .queue-actions { margin-bottom: 12px; }
+#fire { touch-action: none; user-select: none; }
+#roll { margin-top: 0; }
 button#clear-queue:not(:disabled) { color: #ffb7aa; border-color: #bd746b; }
 .input-options { justify-content: space-between; margin-bottom: 24px; }
 .input-options select { background: var(--background); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; font: inherit; }

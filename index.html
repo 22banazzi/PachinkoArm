@@ -6,9 +6,9 @@
     <title>Pachinko Arm Control</title>
     <link rel="stylesheet" href="styles.css">
     <script src="config.js" defer></script>
-    <script src="controls.js?v=4" defer></script>
+    <script src="controls.js?v=5" defer></script>
     <script src="app.js?v=3" defer></script>
-    <link rel="stylesheet" href="controls.css?v=5">
+    <link rel="stylesheet" href="controls.css?v=6">
 </head>
 <body>
     <main class="shell">
@@ -35,18 +35,22 @@
                     <option value="slider">Power slider</option>
                     <option value="handle">Turn handle</option>
                     <option value="meter">Power meter</option>
+                    <option value="random">Random</option>
                 </select>
                 <label class="queue-toggle"><input type="checkbox" id="queue-mode"> Queue shots</label>
             </div>
-            <div class="row">
-                <span>Firing power</span>
-                <span class="angle" id="angle"></span>
+            <div id="power-reading">
+                <div class="row">
+                    <span>Firing power</span>
+                    <span class="angle" id="angle"></span>
+                </div>
+                <div class="reading" aria-hidden="true"><output id="value">100</output><span>%</span></div>
             </div>
-            <div class="reading" aria-hidden="true"><output id="value">100</output><span>%</span></div>
+            <button id="roll" type="button" hidden>Roll and fire · 55–100%</button>
             <div id="slider-panel">
                 <input id="power" type="range" min="0" max="100" step="1" value="100" aria-label="Firing power" aria-describedby="angle">
                 <div class="scale"><span>0%</span><span>50%</span><span>100%</span></div>
-                <button id="fire" type="button">Fire</button>
+                <button id="fire" type="button">Hold to fire</button>
             </div>
             <div id="handle-panel" class="handle-panel" hidden>
                 <button id="handle" class="handle" type="button" role="slider" aria-label="Firing handle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-describedby="handle-help">
@@ -62,7 +66,7 @@
             </div>
             <button id="calibrate" class="calibrate" type="button">Calibrate</button>
             <p id="status" class="status" role="status" aria-live="polite">Ready to fire</p>
-            <section class="shot-queue" aria-labelledby="queue-title">
+            <section id="shot-queue" class="shot-queue" aria-labelledby="queue-title">
                 <h2 id="queue-title">Firing queue</h2>
                 <div class="queue-actions">
                     <button id="resume-queue" class="small-button resume-queue" type="button" hidden>Resume queue</button>

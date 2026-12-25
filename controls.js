@@ -6,6 +6,7 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
     const meterButton = byId('meter-button');
     const meterTrack = byId('meter-track');
     const fire = byId('fire');
+    const roll = byId('roll');
     const calibrate = byId('calibrate');
     const queueMode = byId('queue-mode');
     const list = byId('queue-list');
@@ -27,6 +28,8 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
     let running = false;
     let stopRequested = false;
     let cleared = false;
+    let sliderHold = null;
+    let randomPower = null;
 
     function report(message, state = '') {
         status.textContent = message;
@@ -34,16 +37,23 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
     }
 
     function canSubmit() {
-        return isReady() && !stopRequested && (!busy || (running && queueMode.checked));
+        return isReady() && !stopRequested && (!busy || (running && queueMode.checked && !sliderHold));
     }
 
     function render() {
         const handleMode = mode.value === 'handle';
         const meterMode = mode.value === 'meter';
         const handlePower = Math.round(100 * handleTurn / sweep);
-        const power = handleMode ? handlePower : meterMode ? meterPower : Number(slider.value);
+        const randomMode = mode.value === 'random';
+        const powers = { random: randomPower, handle: handlePower, meter: meterPower, slider: Number(slider.value) };
+        const power = powers[mode.value];
+        if (!isReady()) sliderHold = null;
         const inputDisabled = !canSubmit();
-        byId('slider-panel').hidden = handleMode || meterMode;
+        byId('slider-panel').hidden = mode.value !== 'slider';
+        roll.hidden = !randomMode;
+        roll.disabled = inputDisabled;
+        roll.textContent = queueMode.checked ? 'Roll and queue · 55–100%' : 'Roll and fire · 55–100%';
+        byId('power-reading').hidden = power === null;
         byId('handle-panel').hidden = !handleMode;
         byId('meter-panel').hidden = !meterMode;
         byId('value').textContent = power;
@@ -53,17 +63,19 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
         meterTrack.style.setProperty('--meter-power', `${meterPower}%`);
         meterTrack.setAttribute('aria-valuenow', meterPower);
         meterButton.textContent = meterHold ? (queueMode.checked ? 'Release to add shot' : 'Release to fire') : 'Hold to set power';
-        if (limits) {
+        if (limits && power !== null) {
             const angle = limits.min_angle + (limits.max_angle - limits.min_angle) * power / 100;
             byId('angle').textContent = `${Number(angle.toFixed(2))}° stroke`;
         }
         slider.disabled = inputDisabled;
         handle.disabled = inputDisabled;
-        fire.disabled = inputDisabled;
+        fire.disabled = inputDisabled && !sliderHold;
         meterButton.disabled = inputDisabled;
-        fire.textContent = queueMode.checked ? 'Add shot' : 'Fire';
+        fire.textContent = sliderHold ? 'Release to stop' : 'Hold to fire';
+        calibrate.hidden = randomMode;
+        byId('shot-queue').hidden = randomMode && !running && !queue.length;
         calibrate.disabled = busy || !isReady();
-        mode.disabled = busy && !running;
+        mode.disabled = busy && (!running || !queueMode.checked || Boolean(sliderHold));
         queueMode.disabled = busy;
         resume.hidden = busy || !queue.length;
         resume.disabled = !isReady();
@@ -107,6 +119,7 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
             if (error.status === 401) onAuthExpired();
             report(error.message || 'Unable to reach the controller.', 'error');
         } finally {
+            sliderHold = null;
             running = stopRequested = cleared = busy = false;
             onBusy(false);
             renderQueue();
@@ -129,6 +142,59 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
             });
         }
     }
+
+    roll.addEventListener('click', () => {
+        if (!canSubmit()) return;
+        randomPower = 55 + Math.floor(Math.random() * 46);
+        render();
+        submit(randomPower);
+    });
+
+    function startSlider(input) {
+        if (sliderHold || !canSubmit()) return;
+        sliderHold = input;
+        if (!queueMode.checked) {
+            drainQueue();
+            return;
+        }
+        queue.push(Number(slider.value));
+        if (!busy && queue.length === 1) drainQueue();
+        else renderQueue();
+    }
+
+    function releaseSlider() {
+        if (!sliderHold) return;
+        sliderHold = null;
+        render();
+    }
+
+    fire.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0 || fire.disabled) return;
+        fire.setPointerCapture(event.pointerId);
+        startSlider({ pointerId: event.pointerId });
+    });
+    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        fire.addEventListener(name, event => {
+            if (sliderHold?.pointerId === event.pointerId) releaseSlider();
+        });
+    }
+    fire.addEventListener('keydown', event => {
+        if (event.key !== ' ' && event.key !== 'Enter') return;
+        event.preventDefault();
+        if (!event.repeat) startSlider({ key: event.key });
+    });
+    fire.addEventListener('keyup', event => {
+        if (sliderHold?.key === event.key) {
+            event.preventDefault();
+            releaseSlider();
+        }
+    });
+    fire.addEventListener('click', event => {
+        if (event.detail === 0 && !sliderHold) submit(Number(slider.value));
+    });
+    fire.addEventListener('blur', releaseSlider);
+    window.addEventListener('blur', releaseSlider);
+    window.addEventListener('pagehide', releaseSlider);
 
     function resetHandle() {
         drag = null;
@@ -253,6 +319,8 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
     });
 
     function resetInput() {
+        sliderHold = null;
+        randomPower = null;
         cancelMeter();
         meterPower = 0;
         resetHandle();
@@ -261,7 +329,6 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
     mode.addEventListener('change', resetInput);
     queueMode.addEventListener('change', resetInput);
     slider.addEventListener('input', render);
-    fire.addEventListener('click', () => submit(Number(slider.value)));
     calibrate.addEventListener('click', () => perform(async () => {
         report('Referencing mechanical stop…', 'busy');
         const result = await request('calibrate', {});
@@ -277,22 +344,25 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
     });
     stop.addEventListener('click', () => {
         stopRequested = true;
-        stop.disabled = true;
+        sliderHold = null;
+        render();
         report('Stopping after the current shot…', 'busy');
     });
     function drainQueue() {
         return perform(async () => {
             running = true;
+            const useQueue = queueMode.checked || !sliderHold;
             let completed = 0;
-            while (queue.length && !stopRequested && isReady()) {
-                const power = queue.shift();
+            while ((sliderHold || (useQueue && queue.length)) && !stopRequested && isReady()) {
+                const queued = useQueue && queue.length > 0;
+                const power = queued ? queue.shift() : Number(slider.value);
                 renderQueue();
-                report(`Firing queued shot at ${power}% power…`, 'busy');
+                report(`Firing at ${power}% power…`, 'busy');
                 try {
                     await request('fire', { power });
                 } catch (error) {
                     if ([400, 401, 403, 409].includes(error.status)) {
-                        if (!cleared) queue.unshift(power);
+                        if (queued && !cleared) queue.unshift(power);
                     } else {
                         error.message = `Shot ${completed + 1} could not be confirmed. Check the arm before resuming.`;
                     }
@@ -301,7 +371,8 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
                 completed++;
             }
             if (cleared) report('Queue cleared · Current shot finished.', 'success');
-            else report(queue.length ? `Queue paused · ${queue.length} remaining` : `Queue complete · ${completed} shots`, 'success');
+            else if (useQueue && queue.length) report(`Queue paused · ${queue.length} remaining`);
+            else report(`Firing complete · ${completed} ${completed === 1 ? 'shot' : 'shots'}`, 'success');
         });
     }
 
