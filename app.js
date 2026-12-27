@@ -142,7 +142,7 @@ loginForm.addEventListener('submit', async (event) => {
     const loginAddress = config.apiBase;
     signingIn = true;
     updateControls();
-    showStatus(loginStatus, 'Connecting to the controllerâ€¦', 'busy');
+    showStatus(loginStatus, 'Connecting to the controller…', 'busy');
     try {
         const result = await api('login', { password: loginForm.password.value });
         if (loginAddress !== config.apiBase) {
@@ -231,13 +231,6 @@ async function updateGame(data) {
 }
 
 challenge.onclick = () => {
-    const queue = document.getElementById('queue-mode');
-    if (document.getElementById('queue-list').children.length) {
-        controls.report('Finish or clear the queue first.', 'error');
-        return;
-    }
-    queue.checked = false;
-    queue.dispatchEvent(new Event('change'));
     const mode = document.getElementById('input-mode');
     mode.value = 'slider';
     mode.dispatchEvent(new Event('change'));

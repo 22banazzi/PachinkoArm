@@ -4,11 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Pachinko Arm Control</title>
-    <link rel="stylesheet" href="styles.css?v=2">
+    <link rel="stylesheet" href="styles.css?v=3">
     <script src="config.js" defer></script>
-    <script src="controls.js?v=5" defer></script>
-    <script src="app.js?v=4" defer></script>
-    <link rel="stylesheet" href="controls.css?v=6">
+    <script src="controls.js?v=7" defer></script>
+    <script src="app.js?v=6" defer></script>
+    <link rel="stylesheet" href="controls.css?v=7">
 </head>
 <body>
     <main class="shell">
@@ -16,7 +16,7 @@
             <h1>Pachinko Arm</h1>
             <button id="sign-out" class="secondary" hidden>Sign out</button>
         </header>
-        <p id="connection" class="connection" role="status" aria-live="polite">Checking serverâ€¦</p>
+        <p id="connection" class="connection" role="status" aria-live="polite">Checking server…</p>
         <button id="retry-connection" class="secondary" type="button" hidden>Retry connection</button>
         <section class="panel" id="login-panel" aria-labelledby="login-title">
             <h2 id="login-title">Sign in</h2>
@@ -56,7 +56,6 @@
                     <option value="meter">Power meter</option>
                     <option value="random">Random</option>
                 </select>
-                <label class="queue-toggle"><input type="checkbox" id="queue-mode"> Queue shots</label>
             </div>
             <div id="power-reading">
                 <div class="row">
@@ -65,7 +64,6 @@
                 </div>
                 <div class="reading" aria-hidden="true"><output id="value">100</output><span>%</span></div>
             </div>
-            <button id="roll" type="button" hidden>Roll and fire Â· 55â€“100%</button>
             <div id="slider-panel">
                 <input id="power" type="range" min="0" max="100" step="1" value="100" aria-label="Firing power" aria-describedby="angle">
                 <div class="scale"><span>0%</span><span>50%</span><span>100%</span></div>
@@ -85,16 +83,6 @@
             </div>
             <button id="calibrate" class="calibrate" type="button">Calibrate</button>
             <p id="status" class="status" role="status" aria-live="polite">Ready to fire</p>
-            <section id="shot-queue" class="shot-queue" aria-labelledby="queue-title">
-                <h2 id="queue-title">Firing queue</h2>
-                <div class="queue-actions">
-                    <button id="resume-queue" class="small-button resume-queue" type="button" hidden>Resume queue</button>
-                    <button id="stop-queue" class="small-button" type="button" hidden>Stop after shot</button>
-                    <button id="clear-queue" class="small-button" type="button" disabled>Clear queue</button>
-                </div>
-                <p id="queue-empty" class="note">No shots queued.</p>
-                <ol id="queue-list"></ol>
-            </section>
         </section>
         <p class="note" id="control-note" hidden>Confirm the arm is at rest and its path is clear before firing.</p>
     </main>

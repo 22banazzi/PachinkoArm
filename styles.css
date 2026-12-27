@@ -55,5 +55,5 @@ button.calibrate:hover:not(:disabled) { background: var(--border); }
 #game input { width: 100%; padding: 12px; margin: 8px 0; font: inherit; border-radius: 8px; }
 #initials { text-transform: uppercase; }
 #leaders { line-height: 1.8; }
-.challenge #calibrate, .challenge .input-options, .challenge #shot-queue,
+.challenge #calibrate, .challenge .input-options,
 .waiting #slider-panel, .waiting #power-reading { display: none; }

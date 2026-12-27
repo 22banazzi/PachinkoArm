@@ -6,18 +6,11 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
     const meterButton = byId('meter-button');
     const meterTrack = byId('meter-track');
     const fire = byId('fire');
-    const roll = byId('roll');
     const calibrate = byId('calibrate');
-    const queueMode = byId('queue-mode');
-    const list = byId('queue-list');
-    const resume = byId('resume-queue');
-    const stop = byId('stop-queue');
-    const clear = byId('clear-queue');
     const status = byId('status');
     const handleRest = 20;
     const sweep = 110 - handleRest;
     const meterHalfCycle = 1100; // milliseconds from 0% to 100%
-    const queue = [];
     let limits = null;
     let handleTurn = 0;
     let drag = null;
@@ -25,9 +18,6 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
     let meterHold = null;
     let meterFrame = null;
     let busy = false;
-    let running = false;
-    let stopRequested = false;
-    let cleared = false;
     let sliderHold = null;
     let randomPower = null;
 
@@ -37,7 +27,7 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
     }
 
     function canSubmit() {
-        return isReady() && !stopRequested && (!busy || (running && queueMode.checked && !sliderHold));
+        return isReady() && !busy;
     }
 
     function render() {
@@ -49,10 +39,10 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
         const power = powers[mode.value];
         if (!isReady()) sliderHold = null;
         const inputDisabled = !canSubmit();
-        byId('slider-panel').hidden = mode.value !== 'slider';
-        roll.hidden = !randomMode;
-        roll.disabled = inputDisabled;
-        roll.textContent = queueMode.checked ? 'Roll and queue · 55–100%' : 'Roll and fire · 55–100%';
+        const holdMode = randomMode || mode.value === 'slider';
+        byId('slider-panel').hidden = !holdMode;
+        slider.hidden = randomMode;
+        byId('slider-panel').querySelector('.scale').hidden = randomMode;
         byId('power-reading').hidden = power === null;
         byId('handle-panel').hidden = !handleMode;
         byId('meter-panel').hidden = !meterMode;
@@ -62,7 +52,7 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
         handle.setAttribute('aria-valuenow', handlePower);
         meterTrack.style.setProperty('--meter-power', `${meterPower}%`);
         meterTrack.setAttribute('aria-valuenow', meterPower);
-        meterButton.textContent = meterHold ? (queueMode.checked ? 'Release to add shot' : 'Release to fire') : 'Hold to set power';
+        meterButton.textContent = meterHold ? 'Release to fire' : 'Hold to set power';
         if (limits && power !== null) {
             const angle = limits.min_angle + (limits.max_angle - limits.min_angle) * power / 100;
             byId('angle').textContent = `${Number(angle.toFixed(2))}° stroke`;
@@ -71,48 +61,17 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
         handle.disabled = inputDisabled;
         fire.disabled = inputDisabled && !sliderHold;
         meterButton.disabled = inputDisabled;
-        fire.textContent = sliderHold ? 'Release to stop' : 'Hold to fire';
+        fire.textContent = sliderHold ? 'Release to stop' : randomMode ? 'Hold to fire · 55–100%' : 'Hold to fire';
         calibrate.hidden = randomMode;
-        byId('shot-queue').hidden = randomMode && !running && !queue.length;
         calibrate.disabled = busy || !isReady();
-        mode.disabled = busy && (!running || !queueMode.checked || Boolean(sliderHold));
-        queueMode.disabled = busy;
-        resume.hidden = busy || !queue.length;
-        resume.disabled = !isReady();
-        clear.disabled = cleared || (!running && !queue.length);
-        stop.hidden = !running;
-        stop.disabled = stopRequested;
-    }
-
-    function renderQueue() {
-        list.replaceChildren();
-        queue.forEach((power, index) => {
-            const item = document.createElement('li');
-            const label = document.createElement('span');
-            label.textContent = `${power}% power`;
-            const remove = document.createElement('button');
-            remove.type = 'button';
-            remove.className = 'small-button';
-            remove.textContent = 'Remove';
-            remove.setAttribute('aria-label', `Remove shot ${index + 1} at ${power}% power`);
-            remove.disabled = busy;
-            remove.addEventListener('click', () => {
-                if (busy) return;
-                queue.splice(index, 1);
-                renderQueue();
-            });
-            item.append(label, remove);
-            list.append(item);
-        });
-        byId('queue-empty').hidden = queue.length > 0;
-        render();
+        mode.disabled = busy;
     }
 
     async function perform(work) {
         if (busy || !isReady()) return;
         busy = true;
         onBusy(true);
-        renderQueue();
+        render();
         try {
             await work();
         } catch (error) {
@@ -120,46 +79,41 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
             report(error.message || 'Unable to reach the controller.', 'error');
         } finally {
             sliderHold = null;
-            running = stopRequested = cleared = busy = false;
+            busy = false;
             onBusy(false);
-            renderQueue();
+            render();
         }
     }
 
     function submit(power) {
         if (!canSubmit()) return;
-        if (queueMode.checked) {
-            const start = !busy && queue.length === 0;
-            queue.push(power);
-            renderQueue();
-            if (start) drainQueue();
-            else if (!running) report(`Queue paused · ${queue.length} pending`);
-        } else {
-            perform(async () => {
-                report(`Firing at ${power}% power…`, 'busy');
-                const result = await request('fire', { power });
-                report(`Cycle complete · ${result.duration.toFixed(2)} s`, 'success');
-            });
-        }
+        perform(async () => {
+            report(`Firing at ${power}% power…`, 'busy');
+            const result = await request('fire', { power });
+            report(`Cycle complete · ${result.duration.toFixed(2)} s`, 'success');
+        });
     }
 
-    roll.addEventListener('click', () => {
-        if (!canSubmit()) return;
+    function shotPower() {
+        if (mode.value !== 'random') return Number(slider.value);
         randomPower = 55 + Math.floor(Math.random() * 46);
-        render();
-        submit(randomPower);
-    });
+        return randomPower;
+    }
 
     function startSlider(input) {
         if (sliderHold || !canSubmit()) return;
         sliderHold = input;
-        if (!queueMode.checked) {
-            drainQueue();
-            return;
-        }
-        queue.push(Number(slider.value));
-        if (!busy && queue.length === 1) drainQueue();
-        else renderQueue();
+        perform(async () => {
+            let completed = 0;
+            while (sliderHold && isReady()) {
+                const power = shotPower();
+                render();
+                report(`Firing at ${power}% power…`, 'busy');
+                await request('fire', { power });
+                completed++;
+            }
+            report(`Firing complete · ${completed} ${completed === 1 ? 'shot' : 'shots'}`, 'success');
+        });
     }
 
     function releaseSlider() {
@@ -190,7 +144,7 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
         }
     });
     fire.addEventListener('click', event => {
-        if (event.detail === 0 && !sliderHold) submit(Number(slider.value));
+        if (event.detail === 0 && !sliderHold) submit(shotPower());
     });
     fire.addEventListener('blur', releaseSlider);
     window.addEventListener('blur', releaseSlider);
@@ -326,58 +280,16 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
         resetHandle();
     }
 
-    mode.addEventListener('change', resetInput);
-    queueMode.addEventListener('change', resetInput);
+    mode.addEventListener('change', () => {
+        resetInput();
+        render();
+    });
     slider.addEventListener('input', render);
     calibrate.addEventListener('click', () => perform(async () => {
         report('Referencing mechanical stop…', 'busy');
         const result = await request('calibrate', {});
         report(`Calibration complete · ${result.duration.toFixed(2)} s`, 'success');
     }));
-    clear.addEventListener('click', () => {
-        if (clear.disabled) return;
-        cleared = stopRequested = running;
-        queue.length = 0;
-        resetInput();
-        renderQueue();
-        report(running ? 'Queue cleared · Finishing current shot…' : 'Queue cleared.', running ? 'busy' : 'success');
-    });
-    stop.addEventListener('click', () => {
-        stopRequested = true;
-        sliderHold = null;
-        render();
-        report('Stopping after the current shot…', 'busy');
-    });
-    function drainQueue() {
-        return perform(async () => {
-            running = true;
-            const useQueue = queueMode.checked || !sliderHold;
-            let completed = 0;
-            while ((sliderHold || (useQueue && queue.length)) && !stopRequested && isReady()) {
-                const queued = useQueue && queue.length > 0;
-                const power = queued ? queue.shift() : Number(slider.value);
-                renderQueue();
-                report(`Firing at ${power}% power…`, 'busy');
-                try {
-                    await request('fire', { power });
-                } catch (error) {
-                    if ([400, 401, 403, 409].includes(error.status)) {
-                        if (queued && !cleared) queue.unshift(power);
-                    } else {
-                        error.message = `Shot ${completed + 1} could not be confirmed. Check the arm before resuming.`;
-                    }
-                    throw error;
-                }
-                completed++;
-            }
-            if (cleared) report('Queue cleared · Current shot finished.', 'success');
-            else if (useQueue && queue.length) report(`Queue paused · ${queue.length} remaining`);
-            else report(`Firing complete · ${completed} ${completed === 1 ? 'shot' : 'shots'}`, 'success');
-        });
-    }
-
-    resume.addEventListener('click', drainQueue);
-
-    renderQueue();
+    render();
     return { render, report, setLimits(value) { limits = value; render(); } };
 }

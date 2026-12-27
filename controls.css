@@ -1,12 +1,7 @@
-.input-options, .queue-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.queue-actions { margin-bottom: 12px; }
+.input-options { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 #fire { touch-action: none; user-select: none; }
-#roll { margin-top: 0; }
-button#clear-queue:not(:disabled) { color: #ffb7aa; border-color: #bd746b; }
 .input-options { justify-content: space-between; margin-bottom: 24px; }
 .input-options select { background: var(--background); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; font: inherit; }
-.queue-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
-.queue-toggle input { accent-color: var(--accent); }
 .handle-panel { text-align: center; margin: 0 auto 24px; }
 button.handle { position: relative; display: block; width: min(240px, 100%); aspect-ratio: 1; margin: 0 auto; padding: 0; border-radius: 50%; background: transparent; touch-action: none; user-select: none; cursor: grab; transform: none; }
 button.handle::before { content: ''; position: absolute; inset: 23%; border-radius: 50%; border: 2px solid #727d89; background: radial-gradient(circle at 37% 26%, #757c83, #31363c 54%, #171a20 72%); box-shadow: 0 7px 17px #0009, inset 0 0 0 6px #252a30; }
@@ -24,14 +19,4 @@ button.handle:active:not(:disabled) { transform: none; cursor: grabbing; }
 .meter-track::after { content: ''; position: absolute; left: var(--meter-power, 0%); top: -5px; bottom: -5px; width: 4px; transform: translateX(-50%); border: 1px solid #111a27; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px #fff; }
 .meter-panel button { touch-action: none; user-select: none; }
 .meter-help { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
-.shot-queue { margin-top: 20px; }
-.shot-queue h2 { margin: 0 0 14px; font-size: 18px; font-weight: 650; }
-.shot-queue .note { margin: 0 0 12px; }
-.shot-queue ol { margin: 0 0 14px; padding-left: 24px; }
-.shot-queue li { padding: 6px 0; border-bottom: 1px solid var(--border); }
-.shot-queue li span { display: inline-block; min-width: 100px; }
-button.small-button { width: auto; margin: 0; padding: 7px 11px; background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 7px; font-size: 13px; font-weight: 600; }
-button.small-button:hover:not(:disabled) { background: var(--border); }
-button.resume-queue { background: var(--accent); color: #1e1609; }
-button.resume-queue:hover:not(:disabled) { background: var(--accent-bright); }
 @media (prefers-reduced-motion: reduce) { .handle-rotor { transition: none; } }
