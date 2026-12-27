@@ -150,7 +150,7 @@ loginForm.addEventListener('submit', async (event) => {
             return;
         }
         token = result.token;
-        leaders.replaceChildren();
+        boards.forEach(board => board.replaceChildren());
         controls.setLimits(result);
         connected = true;
         connection.textContent = 'Server connected';
@@ -182,7 +182,7 @@ const challenge = document.getElementById('challenge');
 const start = document.getElementById('start-game');
 const score = document.getElementById('score-game');
 const remaining = document.getElementById('remaining');
-const leaders = document.getElementById('leaders');
+const boards = document.querySelectorAll('#leaders ol');
 let playing = false;
 let updating = false;
 let game = null;
@@ -194,7 +194,7 @@ function renderGame() {
     document.getElementById('game').hidden = !playing;
     start.hidden = Boolean(game);
     score.hidden = game?.remaining !== 0;
-    if (game) remaining.textContent = game.initials + ' · ' + game.remaining + ' balls remaining';
+    if (game) remaining.textContent = (game.mode === 'random' ? 'Random' : 'Regular') + ' · ' + game.initials + ' · ' + game.remaining + ' balls remaining';
     controlPanel.classList.toggle('challenge', playing);
     controlPanel.classList.toggle('waiting', playing && !game?.remaining);
     controls.render();
@@ -207,7 +207,12 @@ async function updateGame(data) {
     try {
         const result = await api('challenge', data);
         game = result.game;
-        if (game) player = game.initials;
+        if (game) {
+            player = game.initials;
+            const mode = document.getElementById('input-mode');
+            mode.value = game.mode === 'random' ? 'random' : 'slider';
+            mode.dispatchEvent(new Event('change'));
+        }
         playing = true;
         if (data.score !== undefined) {
             remaining.textContent = player + ' · ' + data.score + ' jackpots';
@@ -215,11 +220,14 @@ async function updateGame(data) {
         } else if (!game) {
             remaining.textContent = 'Score as many jackpots as you can with 20 balls.';
         }
-        leaders.replaceChildren(...result.leaders.map(([name, points]) => {
-            const entry = document.createElement('li');
-            entry.textContent = name + ' · ' + points;
-            return entry;
-        }));
+        for (const mode of ['regular', 'random']) {
+            const board = document.getElementById(mode + '-leaders');
+            board.replaceChildren(...result.leaders[mode].map(([name, points]) => {
+                const entry = document.createElement('li');
+                entry.textContent = name + ' · ' + points;
+                return entry;
+            }));
+        }
     } catch (error) {
         if (error.status === 401) showLogin(error.message);
         else controls.report(error.message, 'error');
@@ -230,12 +238,7 @@ async function updateGame(data) {
     }
 }
 
-challenge.onclick = () => {
-    const mode = document.getElementById('input-mode');
-    mode.value = 'slider';
-    mode.dispatchEvent(new Event('change'));
-    updateGame({});
-};
+challenge.onclick = () => updateGame({});
 free.onclick = () => {
     if (game) {
         controls.report('Finish your challenge first.', 'error');
@@ -246,7 +249,7 @@ free.onclick = () => {
 };
 start.onsubmit = event => {
     event.preventDefault();
-    updateGame({ initials: start.initials.value });
+    updateGame({ initials: start.initials.value, mode: start["shooting-mode"].value });
 };
 score.onsubmit = event => {
     event.preventDefault();

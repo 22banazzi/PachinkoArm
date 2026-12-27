@@ -4,10 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Pachinko Arm Control</title>
-    <link rel="stylesheet" href="styles.css?v=3">
+    <link rel="stylesheet" href="styles.css?v=4">
     <script src="config.js" defer></script>
     <script src="controls.js?v=7" defer></script>
-    <script src="app.js?v=6" defer></script>
+    <script src="app.js?v=7" defer></script>
     <link rel="stylesheet" href="controls.css?v=7">
 </head>
 <body>
@@ -37,6 +37,11 @@
                 <form id="start-game">
                     <label for="initials">Three-letter initials</label>
                     <input id="initials" required pattern="[A-Za-z]{3}" maxlength="3" autocomplete="off">
+                    <label for="shooting-mode">Shooting mode</label>
+                    <select id="shooting-mode">
+                        <option value="regular">Regular</option>
+                        <option value="random">Random</option>
+                    </select>
                     <button>Start challenge</button>
                 </form>
                 <p id="remaining" aria-live="polite"></p>
@@ -46,7 +51,10 @@
                     <button>Submit score</button>
                 </form>
                 <h2>All-time top 5</h2>
-                <ol id="leaders"></ol>
+                <div id="leaders">
+                    <section><h3>Regular</h3><ol id="regular-leaders"></ol></section>
+                    <section><h3>Random</h3><ol id="random-leaders"></ol></section>
+                </div>
             </section>
             <div class="input-options">
                 <label for="input-mode">Firing input</label>

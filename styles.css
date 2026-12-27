@@ -54,6 +54,8 @@ button.calibrate:hover:not(:disabled) { background: var(--border); }
 .game-tabs [aria-pressed="false"] { background: #314052; color: var(--text); }
 #game input { width: 100%; padding: 12px; margin: 8px 0; font: inherit; border-radius: 8px; }
 #initials { text-transform: uppercase; }
-#leaders { line-height: 1.8; }
+#leaders { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; line-height: 1.8; }
+#leaders ol { padding-left: 24px; }
+#shooting-mode { width: 100%; margin: 8px 0 16px; }
 .challenge #calibrate, .challenge .input-options,
 .waiting #slider-panel, .waiting #power-reading { display: none; }
