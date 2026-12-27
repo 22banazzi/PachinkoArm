@@ -18,10 +18,17 @@ function showStatus(element, text, state) {
 }
 
 const controls = createFiringControls({
-    request: api,
-    isReady: () => connected && Boolean(token),
+    request: async (path, data) => {
+        const result = await api(path, data);
+        if (result.remaining !== undefined && game) {
+            game.remaining = result.remaining;
+            renderGame();
+        }
+        return result;
+    },
+    isReady: () => connected && Boolean(token) && !updating && (!playing || game?.remaining > 0),
     onAuthExpired: () => showLogin('Session expired. Please sign in again.'),
-    onBusy: (active) => { busy = active; signOut.disabled = active; }
+    onBusy: (active) => { busy = active; signOut.disabled = active; free.disabled = challenge.disabled = active; }
 });
 
 function updateControls() {
@@ -118,6 +125,9 @@ async function api(path, data) {
 
 function showLogin(message = '') {
     token = null;
+    game = null;
+    playing = false;
+    renderGame();
     loginPanel.hidden = false;
     controlPanel.hidden = true;
     signOut.hidden = true;
@@ -132,7 +142,7 @@ loginForm.addEventListener('submit', async (event) => {
     const loginAddress = config.apiBase;
     signingIn = true;
     updateControls();
-    showStatus(loginStatus, 'Connecting to the controller…', 'busy');
+    showStatus(loginStatus, 'Connecting to the controllerâ€¦', 'busy');
     try {
         const result = await api('login', { password: loginForm.password.value });
         if (loginAddress !== config.apiBase) {
@@ -140,6 +150,7 @@ loginForm.addEventListener('submit', async (event) => {
             return;
         }
         token = result.token;
+        leaders.replaceChildren();
         controls.setLimits(result);
         connected = true;
         connection.textContent = 'Server connected';
@@ -165,6 +176,89 @@ signOut.addEventListener('click', async () => {
     if (busy) return;
     try { await api('logout', {}); } finally { showLogin(); }
 });
+
+const free = document.getElementById('free');
+const challenge = document.getElementById('challenge');
+const start = document.getElementById('start-game');
+const score = document.getElementById('score-game');
+const remaining = document.getElementById('remaining');
+const leaders = document.getElementById('leaders');
+let playing = false;
+let updating = false;
+let game = null;
+let player = '';
+
+function renderGame() {
+    free.setAttribute('aria-pressed', !playing);
+    challenge.setAttribute('aria-pressed', playing);
+    document.getElementById('game').hidden = !playing;
+    start.hidden = Boolean(game);
+    score.hidden = game?.remaining !== 0;
+    if (game) remaining.textContent = game.initials + ' · ' + game.remaining + ' balls remaining';
+    controlPanel.classList.toggle('challenge', playing);
+    controlPanel.classList.toggle('waiting', playing && !game?.remaining);
+    controls.render();
+}
+
+async function updateGame(data) {
+    if (updating || busy) return;
+    updating = true;
+    free.disabled = challenge.disabled = signOut.disabled = true;
+    try {
+        const result = await api('challenge', data);
+        game = result.game;
+        if (game) player = game.initials;
+        playing = true;
+        if (data.score !== undefined) {
+            remaining.textContent = player + ' · ' + data.score + ' jackpots';
+            score.reset();
+        } else if (!game) {
+            remaining.textContent = 'Score as many jackpots as you can with 20 balls.';
+        }
+        leaders.replaceChildren(...result.leaders.map(([name, points]) => {
+            const entry = document.createElement('li');
+            entry.textContent = name + ' · ' + points;
+            return entry;
+        }));
+    } catch (error) {
+        if (error.status === 401) showLogin(error.message);
+        else controls.report(error.message, 'error');
+    } finally {
+        updating = false;
+        free.disabled = challenge.disabled = signOut.disabled = false;
+        renderGame();
+    }
+}
+
+challenge.onclick = () => {
+    const queue = document.getElementById('queue-mode');
+    if (document.getElementById('queue-list').children.length) {
+        controls.report('Finish or clear the queue first.', 'error');
+        return;
+    }
+    queue.checked = false;
+    queue.dispatchEvent(new Event('change'));
+    const mode = document.getElementById('input-mode');
+    mode.value = 'slider';
+    mode.dispatchEvent(new Event('change'));
+    updateGame({});
+};
+free.onclick = () => {
+    if (game) {
+        controls.report('Finish your challenge first.', 'error');
+        return;
+    }
+    playing = false;
+    renderGame();
+};
+start.onsubmit = event => {
+    event.preventDefault();
+    updateGame({ initials: start.initials.value });
+};
+score.onsubmit = event => {
+    event.preventDefault();
+    updateGame({ score: score.jackpots.valueAsNumber });
+};
 
 if (!config.apiBase) {
     signIn.disabled = true;

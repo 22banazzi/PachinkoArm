@@ -48,3 +48,12 @@ button.calibrate:hover:not(:disabled) { background: var(--border); }
 .note { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 24px; }
 #control-note { margin-top: 20px; font-size: 13px; }
 @media (max-width: 430px) { .panel { padding: 25px; } .shell { margin-top: 5vh; } }
+
+.game-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+.game-tabs button { font-size: 15px; padding: 12px 6px; }
+.game-tabs [aria-pressed="false"] { background: #314052; color: var(--text); }
+#game input { width: 100%; padding: 12px; margin: 8px 0; font: inherit; border-radius: 8px; }
+#initials { text-transform: uppercase; }
+#leaders { line-height: 1.8; }
+.challenge #calibrate, .challenge .input-options, .challenge #shot-queue,
+.waiting #slider-panel, .waiting #power-reading { display: none; }

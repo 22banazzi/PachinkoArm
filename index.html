@@ -4,10 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Pachinko Arm Control</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=2">
     <script src="config.js" defer></script>
     <script src="controls.js?v=5" defer></script>
-    <script src="app.js?v=3" defer></script>
+    <script src="app.js?v=4" defer></script>
     <link rel="stylesheet" href="controls.css?v=6">
 </head>
 <body>
@@ -16,7 +16,7 @@
             <h1>Pachinko Arm</h1>
             <button id="sign-out" class="secondary" hidden>Sign out</button>
         </header>
-        <p id="connection" class="connection" role="status" aria-live="polite">Checking server…</p>
+        <p id="connection" class="connection" role="status" aria-live="polite">Checking serverâ€¦</p>
         <button id="retry-connection" class="secondary" type="button" hidden>Retry connection</button>
         <section class="panel" id="login-panel" aria-labelledby="login-title">
             <h2 id="login-title">Sign in</h2>
@@ -29,6 +29,25 @@
             </form>
         </section>
         <section class="panel" id="control-panel" aria-label="Firing controls" hidden>
+            <nav class="game-tabs" aria-label="Game mode">
+                <button id="free" type="button" aria-pressed="true">Free Play</button>
+                <button id="challenge" type="button" aria-pressed="false">20 Ball Challenge</button>
+            </nav>
+            <section id="game" hidden>
+                <form id="start-game">
+                    <label for="initials">Three-letter initials</label>
+                    <input id="initials" required pattern="[A-Za-z]{3}" maxlength="3" autocomplete="off">
+                    <button>Start challenge</button>
+                </form>
+                <p id="remaining" aria-live="polite"></p>
+                <form id="score-game" hidden>
+                    <label for="jackpots">Jackpots scored</label>
+                    <input id="jackpots" type="number" required min="0" max="20" step="1">
+                    <button>Submit score</button>
+                </form>
+                <h2>All-time top 5</h2>
+                <ol id="leaders"></ol>
+            </section>
             <div class="input-options">
                 <label for="input-mode">Firing input</label>
                 <select id="input-mode">
@@ -46,7 +65,7 @@
                 </div>
                 <div class="reading" aria-hidden="true"><output id="value">100</output><span>%</span></div>
             </div>
-            <button id="roll" type="button" hidden>Roll and fire · 55–100%</button>
+            <button id="roll" type="button" hidden>Roll and fire Â· 55â€“100%</button>
             <div id="slider-panel">
                 <input id="power" type="range" min="0" max="100" step="1" value="100" aria-label="Firing power" aria-describedby="angle">
                 <div class="scale"><span>0%</span><span>50%</span><span>100%</span></div>
