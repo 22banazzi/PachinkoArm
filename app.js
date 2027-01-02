@@ -33,11 +33,12 @@ const controls = createFiringControls({
 
 function updateControls() {
     controls.render();
-    signIn.disabled = signingIn || !config.apiBase;
+    signIn.disabled = signingIn || !connected;
 }
 
 const retry = document.getElementById('retry-connection');
 let checking = false;
+let initialCheck = true;
 let nextCheck;
 
 async function fetchStatusJson(url) {
@@ -65,12 +66,17 @@ async function probe(address) {
 }
 
 async function discoverController() {
-    const sources = [new URL('controller.json', document.baseURI), new URL(publishedAddress)];
-    return Promise.any(sources.map(async source => {
-        source.searchParams.set('t', Date.now());
-        const { apiBase } = await fetchStatusJson(source);
+    const latest = new URL(publishedAddress);
+    latest.searchParams.set('t', Date.now());
+    try {
+        const { apiBase } = await fetchStatusJson(latest);
+        return await probe(apiBase);
+    } catch {
+        const fallback = new URL('controller.json', document.baseURI);
+        fallback.searchParams.set('t', Date.now());
+        const { apiBase } = await fetchStatusJson(fallback);
         return probe(apiBase);
-    }));
+    }
 }
 
 async function checkConnection() {
@@ -79,8 +85,11 @@ async function checkConnection() {
     clearTimeout(nextCheck);
     retry.disabled = true;
     try {
-        // A working address needs no GitHub lookup. Only replace it with a verified one.
-        const address = await probe(config.apiBase).catch(discoverController);
+        // Refresh the published address on startup and after a failed probe.
+        const address = initialCheck
+            ? await discoverController().catch(() => probe(config.apiBase))
+            : await probe(config.apiBase).catch(discoverController);
+        initialCheck = false;
         if (address !== config.apiBase) {
             config.apiBase = address;
             if (token || signingIn) showLogin('Controller address changed. Please sign in again.');
