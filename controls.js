@@ -61,7 +61,7 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
         handle.disabled = inputDisabled;
         fire.disabled = inputDisabled && !sliderHold;
         meterButton.disabled = inputDisabled;
-        fire.textContent = sliderHold ? 'Release to stop' : randomMode ? 'Hold to fire · 55–100%' : 'Hold to fire';
+        fire.textContent = sliderHold ? 'Release to stop' : randomMode ? 'Hold to fire · 72–99%' : 'Hold to fire';
         calibrate.hidden = randomMode;
         calibrate.disabled = busy || !isReady();
         mode.disabled = busy;
@@ -96,7 +96,7 @@ function createFiringControls({ request, isReady, onAuthExpired, onBusy = () => 
 
     function shotPower() {
         if (mode.value !== 'random') return Number(slider.value);
-        randomPower = 55 + Math.floor(Math.random() * 46);
+        randomPower = 72 + Math.floor(Math.random() * 28);
         return randomPower;
     }
 
